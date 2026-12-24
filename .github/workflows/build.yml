@@ -1,0 +1,112 @@
+name: Build MetamonFPS (APK + IPA)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Sync game html into assets
+        run: cp index.html android/app/src/main/assets/index.html
+      - name: Build APK
+        working-directory: android
+        run: |
+          set +e
+          gradle :app:assembleRelease --stacktrace > build.log 2>&1
+          code=$?
+          tail -n 120 build.log
+          exit $code
+      - name: Inspect APK
+        run: |
+          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          ls -l "$APK"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort | tail -1)
+          "$AAPT" dump badging "$APK" | head -5
+          cp "$APK" MetamonFPS.apk
+          sha256sum MetamonFPS.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: MetamonFPS.apk
+          retention-days: 1
+
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned IPA
+        run: |
+          set -o pipefail
+          if ! bash ios/build_ipa.sh build 2>&1 | tee /tmp/build.log; then
+            echo "::error title=build failed::$(tail -n 60 /tmp/build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          fi
+          cp ios/build/MetamonFPS.ipa MetamonFPS.ipa
+      - name: Verify IPA contents
+        run: |
+          set -euo pipefail
+          rm -rf verify && mkdir verify
+          unzip -q MetamonFPS.ipa -d verify
+          APP="verify/Payload/MetamonFPS.app"
+          test -x "$APP/MetamonFPS"
+          test -f "$APP/index.html"
+          test -f "$APP/AppIcon1024.png"
+          plutil -p "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | grep -x 'com.d51youkun.metamonfps'
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | grep -x '1.0.0'
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist" | grep -x '1'
+          file "$APP/MetamonFPS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: MetamonFPS.ipa
+          retention-days: 1
+
+  publish:
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: ipa
+      - name: Publish release v1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ls -l MetamonFPS.apk MetamonFPS.ipa
+          NOTES="MetamonFPS 1.0.0（build 1）
+
+          オリジナルのバトルロイヤルFPS。島マップ、縮小ストーム、武器・回復ルート、
+          壁/床/階段の建築、Bot 19人対戦、アバター着せ替え（紫メタモン風ほか）、
+          一人称/三人称切替。仮想パッド、キーボード・マウス、Joy-Con/ゲームパッド対応。
+
+          Web版: https://metamon-fps.by-youhei.workers.dev/
+          IPAは未署名（インストール時に署名）。APKは固定デバッグ署名で上書き更新可。
+          実機未確認です。"
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v1.0.0 MetamonFPS.apk MetamonFPS.ipa --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit v1.0.0 --repo "$GITHUB_REPOSITORY" --notes "$NOTES"
+          else
+            gh release create v1.0.0 MetamonFPS.apk MetamonFPS.ipa --repo "$GITHUB_REPOSITORY" \
+              --title "MetamonFPS 1.0.0" --notes "$NOTES"
+          fi

@@ -19,7 +19,8 @@ enum InputAction: String, CaseIterable, Identifiable, Codable {
     case blow            // 吹く（DS/3DS マイク吹き操作の代用）
     case lidToggle       // DS 蓋の開閉
     case saveState, loadState
-    case fastForward
+    case fastForward     // 押している間だけ倍速
+    case speedToggle     // 倍速トグル切替
     case menu
 
     var id: String { rawValue }
@@ -46,7 +47,8 @@ enum InputAction: String, CaseIterable, Identifiable, Codable {
         case .lidToggle: return "蓋の開閉"
         case .saveState: return "ステートセーブ"
         case .loadState: return "ステートロード"
-        case .fastForward: return "早送り"
+        case .fastForward: return "倍速（押してる間）"
+        case .speedToggle: return "倍速切替"
         case .menu: return "メニュー"
         }
     }

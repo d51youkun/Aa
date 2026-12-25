@@ -43,6 +43,13 @@ protocol EmulatorCore: AnyObject {
     func setInternalResolution(scale: Int)
     /// ディスク入替（GC複数枚等、対応コアのみ）。
     func swapDisc(to url: URL) throws
+    /// 画質設定: 内部解像度スケール（4K相当を目標上限）、
+    /// テクスチャフィルタ・異方性フィルタ・MSAA。適応解像度で自動低下可。
+    func setGraphics(scale: Double, textureFilter: String,
+                     anisotropic: Int, msaa: Int, adaptive: Bool)
+    /// 120Hz表示・フレームレート上限解放・フレーム補間（任意）。
+    func setDisplay(refresh120: Bool, unlockFrameRate: Bool,
+                    frameInterpolation: Bool)
 
     /// 入力。ボタンは機種非依存の抽象ボタンで渡す。
     func setButton(_ button: EmuButton, player: Int, pressed: Bool)
@@ -57,6 +64,24 @@ enum EmuButton: String, CaseIterable {
     case l, r, zl, zr
     case start, select
     case cUp, cDown, cLeft, cRight
+}
+
+/// コアの能力。UIは使えない機能をグレーアウト＋理由表示する。
+/// 機種別の見込みは docs/capabilities.md のマトリクス参照。
+struct CoreCapabilities {
+    var saveStates = true
+    var maxSpeed: Double = 5
+    var rewind = false
+    var cheats = true
+    var upscaling = false        // 内部解像度スケール（3D機種）
+    var integerScaling = true    // 2D機種
+    var frameRateUnlock = false  // 120fps化
+    var retroAchievements = false
+    var netplay = false
+}
+
+extension EmulatorCore {
+    var capabilities: CoreCapabilities { CoreCapabilities() }
 }
 
 /// コア登録表。実装済みコアはここへ登録する。

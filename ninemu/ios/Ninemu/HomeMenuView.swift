@@ -16,6 +16,7 @@ struct HomeMenuView: View {
     @State private var saveImportGame: GameItem?
     @State private var showingROMImporter = false
     @State private var now = Date()
+    @AppStorage("speedMultiplier") private var speedMultiplier = 1.0
 
     private var theme: HomeTheme { HomeTheme(rawValue: themeRaw) ?? .wiiU }
     private var games: [GameItem] {
@@ -234,6 +235,11 @@ struct HomeMenuView: View {
                          label: jit.isJITAvailable ? "JIT有効" : "JITなし") {
                 jit.refreshProbe()
             }
+            bottomButton(icon: "forward.fill",
+                         label: speedMultiplier == 1 ? "等速" : "\(Int(speedMultiplier))倍速") {
+                // 等速 → 2倍 → 3倍 → 4倍 → 等速（コア対応範囲で頭打ち）
+                speedMultiplier = speedMultiplier >= 4 ? 1 : speedMultiplier + 1
+            }
             bottomButton(icon: "arrow.clockwise", label: "更新") {
                 library.reload()
             }
@@ -296,6 +302,10 @@ struct LaunchView: View {
             if let message {
                 Text(message).font(.footnote).foregroundStyle(.secondary)
             }
+            Text("倍速: ホーム下部のボタン、またはキーマッピング（押してる間／切替）で変更できます。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             Button("もどる") {
                 sound.play(.back, theme: .wiiU)
                 dismiss()

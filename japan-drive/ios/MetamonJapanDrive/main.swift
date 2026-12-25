@@ -23,7 +23,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 // MARK: - Touch button (hold-aware)
 
 final class HoldButton: UIButton {
-    var held = false
+    var isHeldDown = false
     var onTap: (() -> Void)?
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -37,11 +37,11 @@ final class HoldButton: UIButton {
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        held = true
+        isHeldDown = true
         backgroundColor = UIColor.white.withAlphaComponent(0.45)
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        let wasHeld = held
+        let wasHeld = isHeldDown
         release()
         if wasHeld, let t = touches.first, bounds.contains(t.location(in: self)) {
             onTap?()
@@ -49,7 +49,7 @@ final class HoldButton: UIButton {
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { release() }
     func release() {
-        held = false
+        isHeldDown = false
         backgroundColor = UIColor.black.withAlphaComponent(0.38)
     }
 }
@@ -546,12 +546,12 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
 
     private func readInput() -> Input {
         var input = Input()
-        if btnLeft.held { input.steer -= 1 }
-        if btnRight.held { input.steer += 1 }
-        if btnGas.held { input.gas = 1 }
-        if btnBrake.held { input.brake = 1 }
-        if btnBoost.held { input.boost = true }
-        if btnDrift.held { input.drift = true }
+        if btnLeft.isHeldDown { input.steer -= 1 }
+        if btnRight.isHeldDown { input.steer += 1 }
+        if btnGas.isHeldDown { input.gas = 1 }
+        if btnBrake.isHeldDown { input.brake = 1 }
+        if btnBoost.isHeldDown { input.boost = true }
+        if btnDrift.isHeldDown { input.drift = true }
 
         let controller = GCController.controllers().first { $0.extendedGamepad != nil }
         controllerName = controller?.vendorName ?? ""

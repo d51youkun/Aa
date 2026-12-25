@@ -1,0 +1,8 @@
+# License
+
+Ninemu is licensed under the GNU General Public License v3.0 or later
+(GPL-3.0-or-later). See https://www.gnu.org/licenses/gpl-3.0.html for the
+full license text.
+
+Third-party cores integrated in future versions keep their own licenses;
+see docs/cores.md. Their license notices will also be shown in the app.

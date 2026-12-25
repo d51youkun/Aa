@@ -654,6 +654,10 @@ final class WorldBuilder {
         exclusions.append((tokyo.x - 58, tokyo.z + 118, 34)) // Tokyo Tower
         exclusions.append((tokyo.x + 92, tokyo.z - 96, 36))  // Skytree
         exclusions.append((tokyo.x + 150, tokyo.z + 175, 62))// Odaiba
+        // Marunouchi avenue corridor (spawn + camera) must stay clear of buildings
+        for dz in stride(from: Float(-105), through: Float(105), by: Float(26)) {
+            exclusions.append((tokyo.x - 20, tokyo.z + dz, 30))
+        }
 
         let palette = [0xD8DEE6, 0xB9C6D4, 0xE8E0D0, 0xC9B8A6, 0x9FB4C8, 0xE3E7EC,
                        0xC7CFD8, 0xD9C7B8, 0xA8BFD4, 0xF0EDE6, 0xB5A89A, 0x8FA8BC]

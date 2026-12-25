@@ -1,0 +1,71 @@
+name: Build Ninemu IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ninemu]
+    tags: ["v*"]
+    paths:
+      - "ninemu/ios/**"
+      - ".github/workflows/build-ninemu.yml"
+
+concurrency:
+  group: ninemu-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    # macos-26 for the iOS 26 SDK (Liquid Glass). App targets iOS 17.0+.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned IPA
+        run: |
+          set -o pipefail
+          if ! bash ninemu/ios/build_ipa.sh build 2>&1 | tee /tmp/build.log; then
+            echo "::error title=build failed::$(grep -m1 'error:' /tmp/build.log | sed 's/%/%25/g')"
+            tail -n 80 /tmp/build.log
+            exit 1
+          fi
+          cp ninemu/ios/build/Ninemu.ipa Ninemu.ipa
+          ls -l Ninemu.ipa
+          shasum -a 256 Ninemu.ipa
+      - name: Verify IPA contents
+        run: |
+          set -euo pipefail
+          rm -rf verify && mkdir verify
+          unzip -q Ninemu.ipa -d verify
+          APP="verify/Payload/Ninemu.app"
+          test -x "$APP/Ninemu"
+          test -f "$APP/AppIcon1024.png"
+          plutil -p "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | grep -x 'com.d51youkun.ninemu'
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist" | grep -x 'Ninemu'
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist" | grep -x '17.0'
+          /usr/libexec/PlistBuddy -c 'Print :UIFileSharingEnabled' "$APP/Info.plist" | grep -x 'true'
+          /usr/libexec/PlistBuddy -c 'Print :LSSupportsOpeningDocumentsInPlace' "$APP/Info.plist" | grep -x 'true'
+          file "$APP/Ninemu"
+      # No artifact upload: large IPAs must not sit in Actions storage.
+      # Tag builds publish the IPA as a release asset instead.
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          NOTES="Ninemu ${TAG}
+
+          ファミコンからWiiまでを1つのアプリで動かすエミュレータ。
+          IPAは未署名（インストール時に署名）。実機未確認です。"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" Ninemu.ipa --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes "$NOTES"
+          else
+            gh release create "$TAG" Ninemu.ipa --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "Ninemu ${TAG}" --notes "$NOTES"
+          fi

@@ -17,10 +17,24 @@ struct HomeMenuView: View {
     @State private var showingROMImporter = false
     @State private var now = Date()
     @AppStorage("speedMultiplier") private var speedMultiplier = 1.0
+    @AppStorage("favorites") private var favoritesRaw = ""
+    @State private var searchText = ""
+
+    private var favorites: Set<String> {
+        Set(favoritesRaw.split(separator: "\n").map(String.init))
+    }
 
     private var theme: HomeTheme { HomeTheme(rawValue: themeRaw) ?? .wiiU }
     private var games: [GameItem] {
-        selectedConsole.map { library.games(for: $0) } ?? library.games
+        var list = selectedConsole.map { library.games(for: $0) } ?? library.games
+        if !searchText.isEmpty {
+            list = list.filter { $0.title.localizedCaseInsensitiveContains(searchText) }
+        }
+        // お気に入りを先頭へ
+        return list.sorted {
+            (favorites.contains($0.id) ? 0 : 1, $0.title)
+                < (favorites.contains($1.id) ? 0 : 1, $1.title)
+        }
     }
 
     var body: some View {
@@ -30,6 +44,9 @@ struct HomeMenuView: View {
                 VStack(spacing: 0) {
                     header
                     consolePicker
+                    TextField("ゲームを検索", text: $searchText)
+                        .textFieldStyle(.roundedBorder)
+                        .padding(.horizontal)
                     grid
                     bottomBar
                 }
@@ -197,6 +214,12 @@ struct HomeMenuView: View {
         .buttonStyle(.plain)
         .contextMenu {
             Button {
+                toggleFavorite(game)
+            } label: {
+                Label(favorites.contains(game.id) ? "お気に入り解除" : "お気に入り",
+                      systemImage: "star")
+            }
+            Button {
                 saveImportGame = game
             } label: {
                 Label("セーブを取り込む", systemImage: "square.and.arrow.down")
@@ -207,6 +230,12 @@ struct HomeMenuView: View {
                 Label("削除", systemImage: "trash")
             }
         }
+    }
+
+    private func toggleFavorite(_ game: GameItem) {
+        var set = favorites
+        if set.contains(game.id) { set.remove(game.id) } else { set.insert(game.id) }
+        favoritesRaw = set.sorted().joined(separator: "\n")
     }
 
     private var emptyCell: some View {
@@ -237,8 +266,8 @@ struct HomeMenuView: View {
             }
             bottomButton(icon: "forward.fill",
                          label: speedMultiplier == 1 ? "等速" : "\(Int(speedMultiplier))倍速") {
-                // 等速 → 2倍 → 3倍 → 4倍 → 等速（コア対応範囲で頭打ち）
-                speedMultiplier = speedMultiplier >= 4 ? 1 : speedMultiplier + 1
+                // 等速 → 2倍 → 3倍 → 4倍 → 5倍 → 等速（コア対応範囲で頭打ち）
+                speedMultiplier = speedMultiplier >= 5 ? 1 : speedMultiplier + 1
             }
             bottomButton(icon: "arrow.clockwise", label: "更新") {
                 library.reload()

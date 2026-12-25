@@ -2,6 +2,11 @@ name: Build Japan Drive IPA
 
 on:
   workflow_dispatch:
+  push:
+    branches: [japan-drive]
+    paths:
+      - "japan-drive/**"
+      - ".github/workflows/build-japan-drive.yml"
 
 permissions:
   contents: write

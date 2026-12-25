@@ -172,7 +172,8 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
     private var peds: [Pedestrian] = []
 
     // player state
-    private var started = false
+    private var started = true
+    private var menuVisible = true
     private var px: Float = 0, pz: Float = 0, py: Float = 2.3
     private var vx: Float = 0, vz: Float = 0
     private var heading: Float = 0
@@ -209,6 +210,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
     private var gearLabel: UILabel!
     private var bannerLabel: UILabel!
     private var hintLabel: UILabel!
+    private var debugLabel: UILabel!
     private var boostBarBg: UIView!
     private var boostBar: UIView!
     private var minimap: MinimapView!
@@ -223,11 +225,12 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
 
     private var startX: Float { CITIES[cityIndex("東京")].x - 20 }
-    private var startZ: Float { CITIES[cityIndex("東京")].z + 62 }
+    private var startZ: Float { CITIES[cityIndex("東京")].z }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(red: 0.45, green: 0.72, blue: 0.94, alpha: 1)
+        view.isMultipleTouchEnabled = true
         buildScene()
         buildHUD()
         resetToTokyoStation()
@@ -392,6 +395,10 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         hintLabel = hudLabel(size: 15)
         hintLabel.textAlignment = .center
         view.addSubview(hintLabel)
+        debugLabel = hudLabel(size: 12)
+        debugLabel.textAlignment = .center
+        debugLabel.alpha = 0.85
+        view.addSubview(debugLabel)
         boostBarBg = UIView()
         boostBarBg.backgroundColor = UIColor.black.withAlphaComponent(0.45)
         boostBarBg.layer.cornerRadius = 6
@@ -435,7 +442,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         sub.tag = 102
         menuView.addSubview(sub)
         let controls = hudLabel(size: 16, bold: false)
-        controls.text = "ジョイコン: 左スティック=ハンドル / ZR=アクセル / ZL=ブレーキ・後退\nB=ドリフト / A=ブースト / Y=視点 / X=東京駅へ / 右スティック=カメラ / 十字キー=地図拡縮\nタッチでも操作できるよ"
+        controls.text = "ジョイコン: 左スティック=ハンドル / ZR=アクセル / ZL=ブレーキ・後退\nB=ドリフト・ブレーキ / A=ブースト・アクセル / Y=視点 / X=路上復帰 / 右スティック=カメラ / 十字キー=地図拡縮\nタッチでも操作できるよ"
         controls.textAlignment = .center
         controls.tag = 103
         menuView.addSubview(controls)
@@ -448,6 +455,10 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         startBtn.tag = 104
         startBtn.addTarget(self, action: #selector(tapStart), for: .touchUpInside)
         menuView.addSubview(startBtn)
+        for b in [btnLeft, btnRight, btnGas, btnBrake, btnBoost, btnDrift,
+                  btnView, btnReset, btnMap] {
+            if let b = b { view.bringSubviewToFront(b) }
+        }
     }
 
     override func viewDidLayoutSubviews() {
@@ -462,12 +473,14 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         bannerLabel.frame = CGRect(x: b.width * 0.2, y: b.height * 0.16, width: b.width * 0.6, height: 64)
         hintLabel.frame = CGRect(x: b.width * 0.18, y: b.height - safe.bottom - 40,
                                  width: b.width * 0.64, height: 30)
-        speedLabel.frame = CGRect(x: b.width - safe.right - 236, y: b.height - safe.bottom - 196,
+        speedLabel.frame = CGRect(x: b.width - safe.right - 236, y: b.height - safe.bottom - 292,
                                   width: 220, height: 66)
-        gearLabel.frame = CGRect(x: b.width - safe.right - 236, y: b.height - safe.bottom - 136,
+        gearLabel.frame = CGRect(x: b.width - safe.right - 236, y: b.height - safe.bottom - 232,
                                  width: 220, height: 26)
-        boostBarBg.frame = CGRect(x: b.width - safe.right - 226, y: b.height - safe.bottom - 106,
+        boostBarBg.frame = CGRect(x: b.width - safe.right - 226, y: b.height - safe.bottom - 202,
                                   width: 210, height: 13)
+        debugLabel.frame = CGRect(x: b.width * 0.24, y: b.height - safe.bottom - 66,
+                                  width: b.width * 0.52, height: 20)
         // touch controls
         let by = b.height - safe.bottom - 92
         btnLeft.frame = CGRect(x: safe.left + 16, y: by, width: 84, height: 76)
@@ -479,18 +492,18 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         btnView.frame = CGRect(x: b.width - safe.right - 96, y: safe.top + 66, width: 80, height: 46)
         btnMap.frame = CGRect(x: b.width - safe.right - 96, y: safe.top + 120, width: 80, height: 46)
         btnReset.frame = CGRect(x: b.width - safe.right - 96, y: safe.top + 174, width: 80, height: 46)
-        menuView.frame = b
+        menuView.frame = CGRect(x: 0, y: 0, width: b.width, height: b.height * 0.60)
         if let title = menuView.viewWithTag(101) {
-            title.frame = CGRect(x: 40, y: b.height * 0.14, width: b.width - 80, height: 60)
+            title.frame = CGRect(x: 40, y: 18, width: b.width - 80, height: 60)
         }
         if let sub = menuView.viewWithTag(102) {
-            sub.frame = CGRect(x: 40, y: b.height * 0.14 + 66, width: b.width - 80, height: 64)
+            sub.frame = CGRect(x: 40, y: 84, width: b.width - 80, height: 64)
         }
         if let controls = menuView.viewWithTag(103) {
-            controls.frame = CGRect(x: 40, y: b.height * 0.62, width: b.width - 80, height: 84)
+            controls.frame = CGRect(x: 40, y: b.height * 0.60 - 92, width: b.width - 80, height: 84)
         }
         if let startBtn = menuView.viewWithTag(104) {
-            startBtn.frame = CGRect(x: b.width / 2 - 190, y: b.height * 0.46, width: 380, height: 66)
+            startBtn.frame = CGRect(x: b.width / 2 - 190, y: b.height * 0.60 - 168, width: 380, height: 62)
         }
     }
 
@@ -500,7 +513,9 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
     @objc private func tapMap() { minimap.zoomMode = (minimap.zoomMode + 1) % 3 }
 
     private func startGame() {
-        if started { return }
+        // The car is drivable from launch; this only dismisses the overlay.
+        if !menuVisible { return }
+        menuVisible = false
         started = true
         DispatchQueue.main.async { [weak self] in self?.menuView.isHidden = true }
         hintUntil = CACurrentMediaTime() + 9
@@ -511,7 +526,8 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         px = startX; pz = startZ
         vx = 0; vz = 0
         heading = 0   // facing north, station on the right
-        py = world.surface(x: px, z: pz).y
+        py = 2.14   // avenue / city-pad height, never a highway deck
+        vy = 0
         camYawOff = 0; camPitchOff = 0
         currentCity = "東京"
         snapCamera()
@@ -544,6 +560,10 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         return pressed && !was
     }
 
+    private var lastSteer: Float = 0
+    private var lastGas: Float = 0
+    private var lastBrake: Float = 0
+
     private func readInput() -> Input {
         var input = Input()
         if btnLeft.isHeldDown { input.steer -= 1 }
@@ -553,43 +573,77 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         if btnBoost.isHeldDown { input.boost = true }
         if btnDrift.isHeldDown { input.drift = true }
 
-        let controller = GCController.controllers().first { $0.extendedGamepad != nil }
-        controllerName = controller?.vendorName ?? ""
-        if let pad = controller?.extendedGamepad {
-            var sx = pad.leftThumbstick.xAxis.value
-            if abs(sx) < 0.12 { sx = 0 }
-            input.steer += sx
-            input.gas = max(input.gas, pad.rightTrigger.value)
-            input.brake = max(input.brake, pad.leftTrigger.value)
-            if pad.buttonA.isPressed { input.boost = true }
-            if pad.buttonB.isPressed { input.drift = true }
-            var rx = pad.rightThumbstick.xAxis.value
-            var ry = pad.rightThumbstick.yAxis.value
-            if abs(rx) < 0.15 { rx = 0 }
-            if abs(ry) < 0.15 { ry = 0 }
-            input.camX = rx
-            input.camY = ry
-            if edge("y", pad.buttonY.isPressed) { cameraMode = (cameraMode + 1) % 4 }
-            if edge("x", pad.buttonX.isPressed) { returnToRoadOrTokyo() }
-            if edge("dup", pad.dpad.up.isPressed) {
-                minimap.zoomMode = min(2, minimap.zoomMode + 1)
-            }
-            if edge("ddown", pad.dpad.down.isPressed) {
-                minimap.zoomMode = max(0, minimap.zoomMode - 1)
-            }
-            if edge("l", pad.leftShoulder.isPressed) { tapMap() }
-            if edge("r", pad.rightShoulder.isPressed) { cameraMode = (cameraMode + 1) % 4 }
-            if edge("a", pad.buttonA.isPressed) && !started { startGame() }
-            if edge("menu", pad.buttonMenu.isPressed) {
-                if started {
-                    started = false
-                    DispatchQueue.main.async { [weak self] in self?.menuView.isHidden = false }
-                } else {
-                    startGame()
+        // Merge EVERY connected controller (Joy-Con pair, single Joy-Con
+        // L/R, Pro Controller, ...). Extended and micro profiles both read.
+        let controllers = GCController.controllers()
+        controllerName = controllers.compactMap { $0.vendorName }.joined(separator: " + ")
+        for controller in controllers {
+            if let pad = controller.extendedGamepad {
+                var sx = pad.leftThumbstick.xAxis.value
+                if abs(sx) < 0.12 { sx = 0 }
+                input.steer += sx
+                // left stick up/down also drives (alternative throttle)
+                let sy = pad.leftThumbstick.yAxis.value
+                if sy > 0.25 { input.gas = max(input.gas, sy) }
+                if sy < -0.25 { input.brake = max(input.brake, -sy) }
+                input.gas = max(input.gas, pad.rightTrigger.value)
+                input.brake = max(input.brake, pad.leftTrigger.value)
+                // A = boost + throttle, B = drift + brake (both always useful)
+                if pad.buttonA.isPressed { input.boost = true; input.gas = max(input.gas, 0.85) }
+                if pad.buttonB.isPressed { input.drift = true; input.brake = max(input.brake, 0.85) }
+                if pad.rightShoulder.isPressed { input.boost = true }
+                if pad.leftShoulder.isPressed { input.drift = true }
+                var rx = pad.rightThumbstick.xAxis.value
+                var ry = pad.rightThumbstick.yAxis.value
+                if abs(rx) < 0.15 { rx = 0 }
+                if abs(ry) < 0.15 { ry = 0 }
+                input.camX += rx
+                input.camY += ry
+                if edge("y", pad.buttonY.isPressed) { cameraMode = (cameraMode + 1) % 4 }
+                if edge("x", pad.buttonX.isPressed) { returnToRoadOrTokyo() }
+                if edge("dup", pad.dpad.up.isPressed) {
+                    minimap.zoomMode = min(2, minimap.zoomMode + 1)
                 }
+                if edge("ddown", pad.dpad.down.isPressed) {
+                    minimap.zoomMode = max(0, minimap.zoomMode - 1)
+                }
+                if edge("dleft", pad.dpad.left.isPressed) { tapMap() }
+                if edge("dright", pad.dpad.right.isPressed) {
+                    cameraMode = (cameraMode + 1) % 4
+                }
+                if edge("menu", pad.buttonMenu.isPressed) {
+                    if menuVisible {
+                        startGame()
+                    } else {
+                        menuVisible = true
+                        DispatchQueue.main.async { [weak self] in self?.menuView.isHidden = false }
+                    }
+                }
+            } else if let micro = controller.microGamepad {
+                // Single Joy-Con / micro profile: stick steers and drives,
+                // A = throttle, X = brake.
+                var sx = micro.dpad.xAxis.value
+                if abs(sx) < 0.15 { sx = 0 }
+                input.steer += sx
+                let sy = micro.dpad.yAxis.value
+                if sy > 0.2 { input.gas = max(input.gas, sy) }
+                if sy < -0.2 { input.brake = max(input.brake, -sy) }
+                if micro.buttonA.isPressed { input.gas = 1 }
+                if micro.buttonX.isPressed { input.brake = 1 }
+                if edge("micromenu", micro.buttonMenu.isPressed) { returnToRoadOrTokyo() }
             }
         }
         input.steer = clampf(input.steer, -1, 1)
+        input.camX = clampf(input.camX, -1, 1)
+        input.camY = clampf(input.camY, -1, 1)
+        lastSteer = input.steer
+        lastGas = input.gas
+        lastBrake = input.brake
+        // Any driving input dismisses the title overlay and starts.
+        if menuVisible && (abs(input.steer) > 0.15 || input.gas > 0.1 ||
+                           input.brake > 0.1 || input.boost || input.drift) {
+            startGame()
+        }
         return input
     }
 
@@ -954,6 +1008,10 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
                 ? UIColor(red: 0.55, green: 1, blue: 0.6, alpha: 1)
                 : UIColor(red: 1, green: 0.85, blue: 0.4, alpha: 1)
             self.padLabel.text = padText
+            self.debugLabel.text = String(
+                format: "入力 steer %.2f  gas %.2f  brake %.2f  pad:%@",
+                self.lastSteer, self.lastGas, self.lastBrake,
+                self.controllerName.isEmpty ? "なし" : self.controllerName)
             self.speedLabel.text = "\(kmh) km/h"
             self.gearLabel.text = "ギア \(gear)" + (self.drifting ? "　ドリフト中！" : "")
             let bg = self.boostBarBg.frame
@@ -968,7 +1026,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
                 UIView.animate(withDuration: 0.5) { self.bannerLabel.alpha = 0 }
             }
             if self.started && now < self.hintUntil {
-                self.hintLabel.text = "ZR アクセル / ZL ブレーキ / B ドリフト / A ブースト / Y 視点 / X 路上復帰"
+                self.hintLabel.text = "ZR/A アクセル / ZL/B ブレーキ / 左スティック上下でも走れる / Y 視点 / X 路上復帰"
                 self.hintLabel.alpha = 1
             } else {
                 self.hintLabel.alpha = 0

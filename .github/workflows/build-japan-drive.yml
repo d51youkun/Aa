@@ -1,0 +1,58 @@
+name: Build Japan Drive IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned IPA
+        run: |
+          set -o pipefail
+          if ! bash japan-drive/ios/build_ipa.sh build 2>&1 | tee /tmp/build.log; then
+            echo "::error title=build failed::$(tail -n 80 /tmp/build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          fi
+          cp japan-drive/ios/build/MetamonJapanDrive.ipa MetamonJapanDrive.ipa
+          ls -l MetamonJapanDrive.ipa
+          shasum -a 256 MetamonJapanDrive.ipa
+      - name: Verify IPA contents
+        run: |
+          set -euo pipefail
+          rm -rf verify && mkdir verify
+          unzip -q MetamonJapanDrive.ipa -d verify
+          APP="verify/Payload/MetamonJapanDrive.app"
+          test -x "$APP/MetamonJapanDrive"
+          test -f "$APP/AppIcon1024.png"
+          plutil -p "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | grep -x 'com.d51youkun.metamonjapandrive'
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | grep -x '1.0.0'
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist" | grep -x '1'
+          /usr/libexec/PlistBuddy -c 'Print :CADisableMinimumFrameDurationOnPhone' "$APP/Info.plist" | grep -x 'true'
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist"
+          file "$APP/MetamonJapanDrive"
+      - name: Publish release japan-drive-v1.0.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          NOTES="メタモン・ジャパンドライブ 1.0.0（build 1）
+
+          東京駅前からスタートして、縮小スケールの日本全国（北海道〜九州・沖縄）を
+          フル3Dで車で走るオープンワールドドライブ。ネイティブSceneKit・120fps設計、
+          ジョイコン/コントローラー＋タッチ操作、交通車両・歩行者・日本全国ミニマップ。
+
+          IPAは未署名（インストール時に署名）。実機未確認です。"
+          if gh release view japan-drive-v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload japan-drive-v1.0.0 MetamonJapanDrive.ipa --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit japan-drive-v1.0.0 --repo "$GITHUB_REPOSITORY" --notes "$NOTES"
+          else
+            gh release create japan-drive-v1.0.0 MetamonJapanDrive.ipa --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "Metamon Japan Drive 1.0.0" --notes "$NOTES"
+          fi

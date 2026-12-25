@@ -14,6 +14,8 @@ enum InputAction: String, CaseIterable, Identifiable, Codable {
     case shakeNunchuk    // ヌンチャクを振る
     case tiltLeft, tiltRight
     case pointerCenter   // ポインターを中央へ
+    case pointerTouch    // ポインターをタッチ位置へ（Wii既定）
+    case pointerGyro     // ポインターをJoy-Conジャイロで操作
     case blow            // 吹く（DS/3DS マイク吹き操作の代用）
     case lidToggle       // DS 蓋の開閉
     case saveState, loadState
@@ -38,6 +40,8 @@ enum InputAction: String, CaseIterable, Identifiable, Codable {
         case .tiltLeft: return "左に傾ける"
         case .tiltRight: return "右に傾ける"
         case .pointerCenter: return "ポインター中央"
+        case .pointerTouch: return "ポインター（タッチ）"
+        case .pointerGyro: return "ポインター（ジャイロ）"
         case .blow: return "吹く（マイク）"
         case .lidToggle: return "蓋の開閉"
         case .saveState: return "ステートセーブ"
@@ -59,6 +63,8 @@ enum PhysicalInput: String, CaseIterable, Identifiable, Codable {
     case joyConPlus, joyConMinus
     case proA, proB, proX, proY, proL, proR, proZL, proZR
     case touchButton
+    case touchScreen     // 画面タッチ（ポインター既定）
+    case touchTap        // 画面タップ
 
     var id: String { rawValue }
 
@@ -79,6 +85,8 @@ enum PhysicalInput: String, CaseIterable, Identifiable, Codable {
         case .proL: return "Proコン L"; case .proR: return "Proコン R"
         case .proZL: return "Proコン ZL"; case .proZR: return "Proコン ZR"
         case .touchButton: return "タッチボタン"
+        case .touchScreen: return "画面タッチ"
+        case .touchTap: return "画面タップ"
         }
     }
 }
@@ -124,6 +132,9 @@ struct InputProfile: Codable, Identifiable {
             b[PhysicalInput.joyConZR.rawValue] = InputAction.shakeRemote.rawValue
             b[PhysicalInput.joyConSL.rawValue] = InputAction.shakeNunchuk.rawValue
             b[PhysicalInput.joyConSR.rawValue] = InputAction.pointerCenter.rawValue
+            // ポインターはタッチが既定（タッチ位置=ポインター、ドラッグで移動、タップ=A）
+            b[PhysicalInput.touchScreen.rawValue] = InputAction.pointerTouch.rawValue
+            b[PhysicalInput.touchTap.rawValue] = InputAction.a.rawValue
         case .nintendoDS, .nintendo3DS:
             b[PhysicalInput.joyConZR.rawValue] = InputAction.blow.rawValue
             b[PhysicalInput.joyConSL.rawValue] = InputAction.lidToggle.rawValue
@@ -235,7 +246,7 @@ struct InputMappingView: View {
                     Button("既定に戻す", role: .destructive) { store.reset(console: console) }
                 }
                 Section {
-                    Text("Wiiの「振る」は既定でJoy-Con ZRです。DS/3DSの「吹く」もボタンに割り当てられます。ゲームごとのプロファイルはコア実装時に追加します。")
+                    Text("Wiiの「振る」は既定でJoy-Con ZR、ポインターは画面タッチ（タップ=A）です。ジャイロポインターにも変更できます。DS/3DSの「吹く」もボタンに割り当てられます。ゲームごとのプロファイルはコア実装時に追加します。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

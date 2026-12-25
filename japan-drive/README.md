@@ -1,7 +1,7 @@
 # メタモン・ジャパンドライブ / Metamon Japan Drive
 
 東京駅前からスタートして、縮小スケールの日本全国（北海道〜九州・沖縄）を
-フル3Dで車で走るオープンワールドドライブゲーム（v1.0.0、オリジナル素材のみ）。
+フル3Dで車で走るオープンワールドドライブゲーム（v1.0.1、オリジナル素材のみ）。
 
 - ネイティブ Swift + SceneKit。120fps 設計（`preferredFramesPerSecond = 120`、
   `CADisableMinimumFrameDurationOnPhone`、静的ワールドはマージ済みジオメトリで

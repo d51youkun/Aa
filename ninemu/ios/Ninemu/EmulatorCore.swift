@@ -22,6 +22,10 @@ protocol EmulatorCore: AnyObject {
     func stop()
     func reset()
 
+    /// 倍速。対応速度はコアごとに異なる（例: [1, 2, 3, 4]）。
+    var supportedSpeeds: [Double] { get }
+    func setSpeed(multiplier: Double)
+
     /// バッテリーセーブの保存先。インポートしたセーブはここへ配置される。
     var saveDataURL: URL? { get }
     /// ステートセーブ／ロード。

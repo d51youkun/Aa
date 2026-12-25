@@ -207,6 +207,15 @@ struct SettingsView: View {
     @AppStorage("internalResolution") private var resolutionRaw = 1
     @AppStorage("autoFullscreen") private var autoFullscreen = true
     @AppStorage("respectSilent") private var respectSilent = true
+    @AppStorage("upscale") private var upscaleRaw = 2
+    @AppStorage("textureFilter") private var texFilterRaw = "standard"
+    @AppStorage("msaa") private var msaaRaw = 0
+    @AppStorage("integerScaling") private var integerScaling = true
+    @AppStorage("adaptiveResolution") private var adaptiveResolution = true
+    @AppStorage("refresh120") private var refresh120 = true
+    @AppStorage("unlockFPS") private var unlockFPS = false
+    @AppStorage("frameInterpolation") private var frameInterpolation = false
+    @AppStorage("showFPS") private var showFPS = false
 
     var body: some View {
         NavigationStack {
@@ -266,6 +275,29 @@ struct SettingsView: View {
                         Text("3倍").tag(3)
                         Text("4倍").tag(4)
                     }
+                    Picker("アップスケーリング", selection: $upscaleRaw) {
+                        Text("等倍").tag(1)
+                        Text("2倍").tag(2)
+                        Text("3倍").tag(3)
+                        Text("4倍（4K目標）").tag(4)
+                    }
+                    Picker("テクスチャフィルタ", selection: $texFilterRaw) {
+                        Text("標準").tag("standard")
+                        Text("バイリニア").tag("bilinear")
+                        Text("ニアレスト").tag("nearest")
+                    }
+                    Picker("MSAA", selection: $msaaRaw) {
+                        Text("なし").tag(0)
+                        Text("2x").tag(2)
+                        Text("4x").tag(4)
+                        Text("8x").tag(8)
+                    }
+                    Toggle("整数スケーリング（2D）", isOn: $integerScaling)
+                    Toggle("適応解像度（重い時に自動で下げる）", isOn: $adaptiveResolution)
+                    Toggle("120Hz表示（ProMotion）", isOn: $refresh120)
+                    Toggle("フレームレート上限解放", isOn: $unlockFPS)
+                    Toggle("フレーム補間（遅延が増えます）", isOn: $frameInterpolation)
+                    Toggle("FPS表示", isOn: $showFPS)
                     Toggle("自動フルスクリーン", isOn: $autoFullscreen)
                     Toggle("サイレントモードを尊重", isOn: $respectSilent)
                 }

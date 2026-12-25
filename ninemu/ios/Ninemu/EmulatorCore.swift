@@ -32,6 +32,18 @@ protocol EmulatorCore: AnyObject {
     func saveState(to url: URL) throws
     func loadState(from url: URL) throws
 
+    /// チート適用（ユーザー入力コード）。対応しないコアは空実装でよい。
+    func applyCheats(_ cheats: [CheatCode])
+    /// 巻き戻し対応か。
+    var supportsRewind: Bool { get }
+    func rewind(seconds: Double)
+    /// 現在フレームのスクリーンショット（PNGデータ）。
+    func screenshotPNG() -> Data?
+    /// 内部解像度の倍率（対応コアのみ）。
+    func setInternalResolution(scale: Int)
+    /// ディスク入替（GC複数枚等、対応コアのみ）。
+    func swapDisc(to url: URL) throws
+
     /// 入力。ボタンは機種非依存の抽象ボタンで渡す。
     func setButton(_ button: EmuButton, player: Int, pressed: Bool)
     func setAnalogStick(player: Int, x: Float, y: Float)

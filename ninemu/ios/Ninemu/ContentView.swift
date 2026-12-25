@@ -202,6 +202,11 @@ struct SettingsView: View {
     @AppStorage("homeTheme") private var themeRaw = HomeTheme.wiiU.rawValue
     @AppStorage("appAccent") private var accentRaw = AppAccent.blue.rawValue
     @AppStorage("speedAudio") private var speedAudioRaw = "mute"
+    @AppStorage("videoFilter") private var filterRaw = "none"
+    @AppStorage("dualLayout") private var layoutRaw = "vertical"
+    @AppStorage("internalResolution") private var resolutionRaw = 1
+    @AppStorage("autoFullscreen") private var autoFullscreen = true
+    @AppStorage("respectSilent") private var respectSilent = true
 
     var body: some View {
         NavigationStack {
@@ -237,6 +242,32 @@ struct SettingsView: View {
                     Text("音は自作シンセ音です。ファイルアプリの「Ninemu / Sounds」に cursor / decide / back / launch / startup の音源（wav・mp3・m4a）を置くと差し替わります。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                }
+                Section("セーブとチート") {
+                    NavigationLink("セーブマネージャー") { SaveManagerView() }
+                    NavigationLink("チート") { CheatView() }
+                }
+                Section("表示") {
+                    Picker("フィルター", selection: $filterRaw) {
+                        Text("なし").tag("none")
+                        Text("CRT").tag("crt")
+                        Text("携帯機画面").tag("handheld")
+                        Text("シャープ").tag("sharp")
+                    }
+                    Picker("2画面レイアウト（DS/3DS）", selection: $layoutRaw) {
+                        Text("上下").tag("vertical")
+                        Text("左右").tag("horizontal")
+                        Text("上画面のみ").tag("top")
+                        Text("下画面のみ").tag("bottom")
+                    }
+                    Picker("内部解像度", selection: $resolutionRaw) {
+                        Text("等倍").tag(1)
+                        Text("2倍").tag(2)
+                        Text("3倍").tag(3)
+                        Text("4倍").tag(4)
+                    }
+                    Toggle("自動フルスクリーン", isOn: $autoFullscreen)
+                    Toggle("サイレントモードを尊重", isOn: $respectSilent)
                 }
                 Section("データの場所") {
                     Text("ゲーム: ファイルアプリの「Ninemu / Games / 機種名」")

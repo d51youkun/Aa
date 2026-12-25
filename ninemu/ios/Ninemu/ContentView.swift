@@ -201,6 +201,7 @@ struct SettingsView: View {
     @EnvironmentObject private var sound: SoundEngine
     @AppStorage("homeTheme") private var themeRaw = HomeTheme.wiiU.rawValue
     @AppStorage("appAccent") private var accentRaw = AppAccent.blue.rawValue
+    @AppStorage("speedAudio") private var speedAudioRaw = "mute"
 
     var body: some View {
         NavigationStack {
@@ -228,6 +229,11 @@ struct SettingsView: View {
                         }
                     }
                     Toggle("メニュー音", isOn: $sound.isEnabled)
+                    Picker("倍速時の音声", selection: $speedAudioRaw) {
+                        Text("ミュート").tag("mute")
+                        Text("ピッチ維持").tag("pitch")
+                        Text("そのまま").tag("raw")
+                    }
                     Text("音は自作シンセ音です。ファイルアプリの「Ninemu / Sounds」に cursor / decide / back / launch / startup の音源（wav・mp3・m4a）を置くと差し替わります。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
